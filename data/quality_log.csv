@@ -1,0 +1,2 @@
+run_utc,rows_fetched,stations_with_temp,stations_with_rh,stations_with_psychrometrics,ashrae_free_cooling_stations,status,total_parquet_rows
+2026-12-04T16:38:26Z,50,37,25,25,0,OK,50

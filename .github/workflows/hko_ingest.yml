@@ -1,0 +1,43 @@
+name: Hourly HKO Microclimate Ingest
+
+on:
+  schedule:
+    # Runs at minute 15 of every hour (UTC)
+    - cron: "15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run HKO ingestion & data quality checks
+        run: python ingest_hko.py
+
+      - name: Commit and push updated Parquet & quality log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/hk_microclimate.parquet data/quality_log.csv
+          if git diff --cached --quiet; then
+            echo "No new HKO rows to commit."
+          else
+            git commit -m "data: hourly HKO microclimate ingest ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push
+          fi

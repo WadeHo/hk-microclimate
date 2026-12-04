@@ -25,12 +25,6 @@ Automated, zero-cost data pipeline that collects regional 10-minute weather feed
 | `enthalpy_kj_kg` | float64 | Specific enthalpy of moist air at 101.325 kPa (kJ/kg) |
 | `ashrae_a1_recommended` | boolean | `True` if within ASHRAE TC 9.9 recommended data-center envelope (18–27°C, DP 5.5–15°C, RH <= 60%) |
 
-## 5-Minute GitHub Setup (Zero Local Coding Required)
-1. Create a new **Public** repository on GitHub (e.g., `hk-microclimate-cooling-pipeline`).
-2. Upload all files from this folder (preserving the `.github/workflows/hko_ingest.yml` path).
-3. Go to **Settings -> Actions -> General -> Workflow permissions**, select **Read and write permissions**, and click **Save**.
-4. Open the **Actions** tab -> select **Hourly HKO Microclimate Ingest** -> click **Run workflow** to trigger your first live pull.
-5. Check `data/hk_microclimate.parquet` and `data/quality_log.csv` appear automatically.
 
 ## Engineering & Transparency Note
 System specifications, psychrometric formulas, data-quality assertions, and verification gates were designed by the author; Python implementation was generated with AI assistance and validated via automated self-tests (`python ingest_hko.py --self-test`).

@@ -18,9 +18,10 @@ import argparse
 import io
 import math
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Dict
+from hf_sync import sync_monthly_parquet_to_hf
 
 import numpy as np
 import pandas as pd
@@ -315,10 +316,13 @@ def main() -> None:
 
     merged = merge_feeds(temp_df, hum_df, wind_df)
     metrics = run_quality_assertions(merged)
-    total_rows = atomic_append_parquet(merged, PARQUET_PATH)
+
+    month_str = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m")
+    total_rows = sync_monthly_parquet_to_hf(merged, month_str=month_str)
+
     metrics["total_parquet_rows"] = total_rows
     append_quality_log(metrics, QUALITY_LOG_PATH)
-    print(f"Ingest complete. Total rows in {PARQUET_PATH}: {total_rows}")
+    print(f"Ingest complete. Total rows in HF data/{month_str}.parquet: {total_rows}")
 
 
 if __name__ == "__main__":

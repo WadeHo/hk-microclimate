@@ -49,7 +49,8 @@ def sync_monthly_parquet_to_hf(
     hf_token = os.environ["HF_TOKEN"]
     repo_id = os.environ["HF_REPO_ID"]
     remote_path = f"data/{month_str}.parquet"
-
+    api = HfApi(token=hf_token)
+    
    # 1. Pull：先檢查當月檔案是否存在，存在才拉回合併
     if api.file_exists(repo_id=repo_id, filename=remote_path, repo_type="dataset"):
         cached_path = hf_hub_download(
@@ -78,7 +79,7 @@ def sync_monthly_parquet_to_hf(
         table = pa.Table.from_pandas(combined, preserve_index=False)
         pq.write_table(table, tmp_file, compression="snappy")
 
-        api = HfApi(token=hf_token)
+        
         api.upload_file(
             path_or_fileobj=str(tmp_file),
             path_in_repo=remote_path,

@@ -1,18 +1,20 @@
-name: Hourly HKO Microclimate Ingest
+name: Hourly HKO Microclimate Ingestion
 
 on:
   schedule:
-    # Runs at minute 15 of every hour (UTC)
     - cron: "15 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: ingest-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   ingest:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,23 +23,23 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
 
-      - name: Run HKO ingestion & data quality checks
+      - name: Run ingestion and sync to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_REPO_ID: "YOUR_HF_USERNAME/hk-microclimate"
         run: python ingest_hko.py
 
-      - name: Commit and push updated Parquet & quality log
+      - name: Commit quality log only (keep repo active)
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/hk_microclimate.parquet data/quality_log.csv
-          if git diff --cached --quiet; then
-            echo "No new HKO rows to commit."
-          else
-            git commit -m "data: hourly HKO microclimate ingest ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -f quality_log.csv ]; then
+            git add quality_log.csv
+            git diff --staged --quiet || git commit -m "chore: update quality_log.csv"
             git push
           fi

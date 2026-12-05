@@ -50,18 +50,17 @@ def sync_monthly_parquet_to_hf(
     repo_id = os.environ["HF_REPO_ID"]
     remote_path = f"data/{month_str}.parquet"
 
-    # 1. Pull：先從 Hugging Face 拉回當月舊檔，避免空白 Runner 覆寫歷史
-    try:
+   # 1. Pull：先檢查當月檔案是否存在，存在才拉回合併
+    if api.file_exists(repo_id=repo_id, filename=remote_path, repo_type="dataset"):
         cached_path = hf_hub_download(
             repo_id=repo_id,
             filename=remote_path,
             repo_type="dataset",
             token=hf_token,
-            force_download=True,
         )
         old_df = pd.read_parquet(cached_path)
         combined = pd.concat([old_df, new_df], ignore_index=True)
-    except EntryNotFoundError:
+    else:
         combined = new_df.copy()
 
     # 2. Deduplicate & Schema Enforcement
